@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-креатор · фото + видео — портфолио</title>
+<meta name="description" content="AI-креатор: генерация фото и видео, 3D-сцены в Blender, ComfyUI, рекламные креативы. Портфолио с разбором пайплайна.">
+<style>
+  :root { --ink:#17140F; --mut:#6F675D; --acc:#E0572B; --acc2:#F2A23A; --bg:#0F0E0C; --card:#171613; --line:#2A2722; --cream:#F6EFE3; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; background:var(--bg); color:var(--cream); line-height:1.55; -webkit-font-smoothing:antialiased; }
+  a { color:var(--acc2); }
+  .wrap { width:min(1120px, 100% - 32px); margin:0 auto; }
+  section { padding:64px 0; }
+  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight:400; line-height:1.1; letter-spacing:-.01em; }
+  h1 { font-size:clamp(38px, 6.4vw, 82px); }
+  h2 { font-size:clamp(28px, 4vw, 46px); margin-bottom:10px; }
+  h3 { font-size:19px; margin-bottom:6px; }
+  .kicker { color:var(--acc2); font-size:12px; letter-spacing:.18em; text-transform:uppercase; font-weight:700; margin-bottom:14px; }
+  .lead { color:#B9B0A3; font-size:clamp(16px, 1.6vw, 19px); max-width:680px; }
+  .muted { color:var(--mut); }
+
+  nav { position:sticky; top:0; z-index:20; background:rgba(15,14,12,.86); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  nav .wrap { display:flex; justify-content:space-between; align-items:center; height:58px; font-size:14px; }
+  nav .brand { font-weight:700; letter-spacing:.02em; color:var(--cream); text-decoration:none; }
+  nav .brand span { color:var(--acc2); }
+  nav ul { display:flex; gap:22px; list-style:none; }
+  nav a { color:#B9B0A3; text-decoration:none; }
+  nav a:hover { color:var(--cream); }
+  @media (max-width:640px){ nav ul li:nth-child(n+3){ display:none; } }
+
+  .btn { display:inline-block; background:var(--acc); color:#fff; text-decoration:none; font-weight:700; padding:13px 22px; border-radius:8px; border:0; font-size:15px; cursor:pointer; }
+  .btn:hover { filter:brightness(1.08); }
+  .btn.ghost { background:transparent; color:var(--cream); border:1px solid #4A443B; margin-left:10px; }
+
+  .hero { padding:84px 0 36px; display:grid; grid-template-columns:1.15fr .85fr; gap:40px; align-items:center; }
+  .hero p { margin:18px 0 26px; }
+  .hero .stack { display:flex; flex-wrap:wrap; gap:8px; margin-top:26px; }
+  .tag { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:6px 12px; font-size:13px; color:#CFC6B8; }
+  .hero-card { border-radius:16px; overflow:hidden; border:1px solid var(--line); background:#000; }
+  .hero-card img { display:block; width:100%; height:auto; }
+  @media (max-width:860px){ .hero { grid-template-columns:1fr; padding-top:48px; } .hero-card { max-width:420px; } }
+
+  /* ---------- До / После ---------- */
+  .cmp { position:relative; border-radius:16px; overflow:hidden; border:1px solid var(--line); background:#000; aspect-ratio:1120/1504; max-height:78vh; margin:24px auto 0; width:auto; user-select:none; touch-action:pan-y; cursor:ew-resize; }
+  .cmp video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; }
+  .cmp .top { clip-path:inset(0 0 0 var(--x,50%)); }
+  .cmp .line { position:absolute; top:0; bottom:0; left:var(--x,50%); width:3px; margin-left:-1.5px; background:var(--acc2); box-shadow:0 0 0 1px rgba(0,0,0,.35); pointer-events:none; }
+  .cmp .knob { position:absolute; top:50%; left:var(--x,50%); transform:translate(-50%,-50%); width:46px; height:46px; border-radius:50%; background:var(--acc2); color:#1a1206; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; pointer-events:none; box-shadow:0 4px 18px rgba(0,0,0,.5); }
+  .cmp .lbl { position:absolute; top:14px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; padding:7px 11px; border-radius:6px; background:rgba(0,0,0,.55); backdrop-filter:blur(6px); pointer-events:none; white-space:nowrap; }
+  .cmp .lbl.l { left:14px; } .cmp .lbl.r { right:14px; color:var(--acc2); }
+  .cmp .play { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:rgba(0,0,0,.45); color:#fff; font-weight:700; cursor:pointer; }
+  .cmp .play i { width:74px; height:74px; border-radius:50%; background:var(--acc); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:28px; padding-left:6px; }
+  .cmp .play[hidden] { display:none; }
+  .cmp-hint { text-align:center; color:var(--mut); font-size:14px; margin-top:12px; }
+  /* ---------- Слайдер скриншотов ---------- */
+  .slider { position:relative; aspect-ratio:1440/900; border-radius:14px; overflow:hidden; border:1px solid var(--line); background:#000; }
+  .slider img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .6s ease; }
+  .slider img.on { opacity:1; }
+  .slider .dots { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); display:flex; gap:8px; }
+  .slider .dots button { width:9px; height:9px; border-radius:50%; border:0; background:rgba(255,255,255,.45); cursor:pointer; padding:0; }
+  .slider .dots button.on { background:var(--acc2); }
+  .slider .cap { position:absolute; left:12px; bottom:10px; font-size:12px; font-weight:700; padding:6px 10px; border-radius:6px; background:rgba(0,0,0,.6); color:#fff; pointer-events:none; }
+  .site-link { display:inline-block; margin-top:12px; font-weight:700; color:var(--acc2); text-decoration:none; border-bottom:1px solid var(--acc2); }
+  .cmp-wrap { width:min(520px, 100%); margin:0 auto; }
+  .cmp-head { text-align:center; }
+
+  /* ---------- Cards ---------- */
+  .grid { display:grid; gap:16px; margin-top:28px; }
+  .g2 { grid-template-columns:repeat(2,1fr); } .g3 { grid-template-columns:repeat(3,1fr); }
+  @media (max-width:760px){ .g2,.g3 { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  .card p { color:#B9B0A3; font-size:14.5px; }
+  .card .n { font-family:Georgia,serif; color:var(--acc2); font-size:26px; line-height:1; margin-bottom:10px; }
+  .card .more { display:none; }
+  .case-grid { align-items:start; }
+  .card.wide { grid-column:span 2; }
+  @media (max-width:760px){
+    .card.wide { grid-column:auto; }
+    .card .body { max-height:0; overflow:hidden; transition:max-height .45s ease; }
+    .card.open .body { max-height:520px; }
+    .card .more { display:block; margin-top:12px; background:transparent; color:var(--acc2); border:1px solid #4A443B; border-radius:8px; padding:8px 14px; font-size:14px; font-weight:700; cursor:pointer; }
+    .refs { grid-template-columns:repeat(2,1fr); }
+    nav ul { gap:14px; }
+  }
+  .card .tool { display:inline-block; margin-top:12px; font-size:12px; color:var(--cream); background:#232019; border:1px solid #37322A; border-radius:6px; padding:4px 9px; margin-right:6px; }
+  .shot { border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#000; }
+  .shot img { display:block; width:100%; height:auto; }
+  .shot video { display:block; width:100%; height:auto; }
+  figcaption { color:var(--mut); font-size:13.5px; margin-top:8px; }
+  .refs { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  .refs img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; border:1px solid var(--line); display:block; }
+  .prompt { background:#0B0A09; border:1px solid var(--line); border-radius:12px; padding:16px 18px; font-family:Consolas, "Courier New", monospace; font-size:13px; color:#C9C0B2; white-space:pre-wrap; margin-top:14px; max-height:260px; overflow:auto; }
+  .nums { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:22px; }
+  @media (max-width:760px){ .nums { grid-template-columns:repeat(2,1fr); } }
+  .num { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .num b { display:block; font-family:Georgia,serif; font-weight:400; font-size:34px; color:var(--acc2); line-height:1; }
+  .num span { font-size:13px; color:var(--mut); }
+  ul.clean { list-style:none; margin-top:12px; }
+  ul.clean li { padding:7px 0 7px 20px; position:relative; color:#CFC6B8; font-size:15px; border-bottom:1px solid #1F1C18; }
+  ul.clean li::before { content:""; position:absolute; left:0; top:16px; width:7px; height:7px; border-radius:50%; background:var(--acc); }
+  .contact { text-align:center; padding:90px 0; }
+  footer { border-top:1px solid var(--line); padding:22px 0; color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="brand" href="#">Захар Макаревич <span>· AI-креатор</span></a>
+  <ul>
+    <li><a href="#demo">Видео до/после</a></li>
+    <li><a href="#pipeline">Как сделано</a></li>
+    <li><a href="#cases">Кейсы</a></li>
+    <li><a href="#skills">Навыки</a></li>
+    <li><a href="#contact">Контакт</a></li>
+  </ul>
+</div></nav>
+
+<header class="wrap hero">
+  <div>
+    <div class="kicker">AI-креатор · фото и видео</div>
+    <h1>AI-креатор: рекламные фото и видео</h1>
+    <p class="lead">Делаю рекламные фото и видео нейросетями и довожу их до готового ролика: генерация через API, сцена и анимация в Blender, финальный апскейл. Понимаю, для чего креатив: оффер → угол → посадочная → реклама → цифры.</p>
+    <div>
+      <a class="btn" href="https://t.me/cooperyao" target="_blank" rel="noopener">Написать в Telegram</a>
+      <a class="btn ghost" href="#demo">Смотреть работы</a>
+    </div>
+    <div class="stack">
+      <span class="tag">ComfyUI</span><span class="tag">Flux · Z-Image · Qwen-Image · Krea</span><span class="tag">MiniMax</span><span class="tag">HappyWan</span><span class="tag">SeedVR2</span><span class="tag">Trellis 2 (image-to-3D)</span><span class="tag">Blender</span><span class="tag">LoRA</span><span class="tag">TTS / STT</span><span class="tag">Python + ffmpeg</span><span class="tag">Photoshop</span>
+    </div>
+  </div>
+  <figure class="hero-card">
+    <img src="img/catering-creative.jpg" alt="Креатив «Новогодний стол — без часов у плиты»" loading="eager">
+  </figure>
+</header>
+
+<!-- ===================== ДО / ПОСЛЕ ===================== -->
+<section id="demo">
+  <div class="wrap">
+    <div class="cmp-head">
+      <div class="kicker">Видео до / после</div>
+      <h2>Белый рендер из Blender → живой кадр</h2>
+      <p class="lead" style="margin:0 auto">Слева — рендер 3D-сцены: там заданы раскадровка, движение камеры и момент посадки каждого блюда. Справа — тот же дубль после генерации и апскейла. Двигайте линию курсором или пальцем.</p>
+    </div>
+    <div class="cmp-wrap">
+      <div class="cmp" id="cmp" style="--x:50%">
+        <video id="vBase" src="videos/blender.mp4" muted playsinline loop preload="auto" poster="img/poster.jpg"></video>
+        <video id="vFinal" class="top" src="videos/final.mp4" muted playsinline loop preload="auto"></video>
+        <div class="line"></div>
+        <div class="knob">⇔</div>
+        <div class="lbl l">Blender · до</div>
+        <div class="lbl r">После · HappyWan + SeedVR2</div>
+        <div class="play" id="play"><i>▶</i><span>Нажмите, чтобы включить сравнение</span></div>
+      </div>
+      <p class="cmp-hint">Оба ролика идут кадр в кадр: 20 секунд, 24 fps, 480 кадров. Слева направо — блюда «ставятся» на стол по очереди, камера поднимается до вида сверху.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ПАЙПЛАЙН ===================== -->
+<section id="pipeline">
+  <div class="wrap">
+    <div class="kicker">Как сделано</div>
+    <h2>Семь шагов от фото блюд до рекламного ролика</h2>
+    <p class="lead">Ролик для кейтеринга «Мама Маруся». Клиент прислал фотографии своих блюд — на выходе 20-секундный ролик 4:5, в котором каждое блюдо узнаваемо, а посадка и камера выверены заранее.</p>
+
+    <div class="grid g3">
+      <div class="card"><div class="n">1</div><h3>Фото блюд клиента</h3><div class="body"><p>7 реальных фотографий блюд — единственный источник «внешности» еды: цвет, текстура, начинка. Упаковка и фон с фото не переносятся.</p><span class="tool">референсы</span></div><button class="more" type="button" aria-expanded="false">Подробнее</button></div>
+      <div class="card"><div class="n">2</div><h3>Image-to-3D: блюдо → модель</h3><div class="body"><p>Каждое блюдо превращается в 3D-модель в ComfyUI узлом Trellis 2. Так в сцене стоят именно те блюда, а не абстрактные заглушки: форма и размер совпадают с реальными.</p><span class="tool">ComfyUI</span><span class="tool">Trellis 2</span></div><button class="more" type="button" aria-expanded="false">Подробнее</button></div>
+      <div class="card"><div class="n">3</div><h3>Сцена в Blender</h3><div class="body"><p>Сцену собирал AI-агент по моему заданию: круглый стол со скатертью, фарфор, подставки, свечи, бокалы. Расстановку, свет и детали доведены моими правками вручную — агент делает черновик, за картинку отвечаю я.</p><span class="tool">Blender</span><span class="tool">AI-агент</span></div><button class="more" type="button" aria-expanded="false">Подробнее</button></div>
+      <div class="card"><div class="n">4</div><h3>Анимация</h3><div class="body"><p>Блюда «прилетают» на стол по одному, каждое в свой момент; свеча разгорается; камера идёт одним непрерывным движением от крупного плана до вида сверху. Все тайминги заданы кейфреймами.</p><span class="tool">Blender</span><span class="tool">Python</span></div><button class="more" type="button" aria-expanded="false">Подробнее</button></div>
+      <div class="card"><div class="n">5</div><h3>Рендер в Blender</h3><div class="body"><p>Материал-превью рендерится как «белый бокс»: 1120×1504, 24 fps, 20 секунд. Это раскадровка в движении — видно, что где стоит и когда садится, ещё до генерации.</p><span class="tool">Blender render</span></div><button class="more" type="button" aria-expanded="false">Подробнее</button></div>
+      <div class="card"><div class="n">6</div><h3>Генерация в HappyWan</h3><div class="body"><p>Видео-в-видео: рендер из Blender задаёт движение, камеру и тайминги, фото блюд задают вид еды. В промпте каждый объект расписан по секундам — что это за блюдо и как оно выглядит.</p><span class="tool">HappyWan</span></div><button class="more" type="button" aria-expanded="false">Подробнее</button></div>
+      <div class="card"><div class="n">7</div><h3>Апскейл SeedVR2</h3><div class="body"><p>Готовый дубль прогоняется через SeedVR2 в ComfyUI — 480 кадров частями, затем склейка. На выходе чистая детализация еды и фарфора без «мыла».</p><span class="tool">ComfyUI</span><span class="tool">SeedVR2</span></div><button class="more" type="button" aria-expanded="false">Подробнее</button></div>
+      <div class="card wide"><div class="n">＋</div><h3>Почему так, а не «сгенерировать сразу»</h3><p>Чистая генерация из промпта не даёт контроля: блюда «плывут», камера живёт своей жизнью, а заказчик не узнаёт свою кухню. Здесь композиция и тайминг решаются детерминированно — в 3D, — а нейросеть делает только то, что делает лучше всего: фотореалистичную картинку. Любую правку сцены можно внести и перегенерировать.</p></div>
+    </div>
+
+    <h3 style="margin-top:44px">Референсы: реальные блюда клиента</h3>
+    <div class="refs">
+      <img src="img/ref-dish-1.webp" alt="" loading="lazy">
+      <img src="img/ref-dish-2.webp" alt="" loading="lazy">
+      <img src="img/ref-dish-3.webp" alt="" loading="lazy">
+      <img src="img/ref-dish-4.jpg" alt="" loading="lazy">
+    </div>
+    <p class="muted" style="font-size:14px;margin-top:8px">Ещё 5 фотографий — по запросу.</p>
+
+    <h3 style="margin-top:36px">Фрагмент промпта для HappyWan</h3>
+    <div class="prompt">[Reference assets]
+@Video1 supplies all staging and motion: the round table, where every object sits, the path and landing moment of each dish, the light change and the single continuous camera move. Follow the action and camera movement in @Video1 exactly.
+@Image1 to @Image7 supply only the look of the food for the matching dish listed below: colours, textures and toppings.
+
+[Whitebox mapping]
+3.5–4.5 s: the round cake landing on the gold board is a layered liver cake coated in fine crumb, topped with halved quail eggs, olives, red caviar and fresh herbs (@Image7).
+13.2–14.3 s: the long glazed roulade at the front that gets the closest camera pass is a chicken roulade with a glossy glaze, a cut end showing its filling and a garnish of cucumber ribbons, olives and herbs (@Image2).
+
+[Rules]
+Every dish keeps the same identity, shape, size, count and position as in @Video1: nothing is added, removed, reshaped or moved.</div>
+  </div>
+</section>
+
+<!-- ===================== КЕЙСЫ ===================== -->
+<section id="cases">
+  <div class="wrap">
+    <div class="kicker">Кейс</div>
+    <h2>Мама Маруся: сайт, креатив, реклама — за 7 дней</h2>
+    <p class="lead">Новогоднее меню для мастера фуршетов: от задачи клиента до запущенной кампании в Instagram. Вся цепочка — одним человеком, без команды и подрядчиков.</p>
+
+    <div class="grid g2 case-grid">
+      <div>
+        <h3>Посадочная и каталог</h3>
+        <ul class="clean">
+          <li>Сайт-каталог на 204 позиции: поиск, категории, состав и вес</li>
+          <li>Секция «Новогоднее меню» — 18 позиций, собрана за 2 дня</li>
+          <li>Корзина без администратора: заказ сам собирается в готовный текст для Telegram</li>
+          <li>Без CMS и хостинга — статический сайт, сделан под телефон</li>
+        </ul>
+        <h3 style="margin-top:22px">Креатив и запуск</h3>
+        <ul class="clean">
+          <li>Креатив: стол сгенерирован по 8 фото реальных блюд клиента — гость узнаёт его кухню</li>
+          <li>3 варианта текста объявления: «время с близкими», «цена», «полуфабрикаты»</li>
+          <li>Meta Ads вручную: цель «Трафик», два города рядом с клиентом, только лента Instagram</li>
+          <li>Аналитика в Яндекс.Метрике: вебвизор, карта кликов</li>
+        </ul>
+      </div>
+      <figure>
+        <div class="slider" id="siteSlider">
+          <img src="img/s-ny.jpg" class="on" alt="Посадочная «Новогоднее меню»">
+          <img src="img/s-cards.jpg" alt="Карточки новогодних блюд с изменением количества" loading="lazy">
+          <img src="img/s-catalog.jpg" alt="Каталог на 204 позиции: поиск и категории" loading="lazy">
+          <img src="img/s-search.jpg" alt="Поиск по меню" loading="lazy">
+          <div class="cap" id="siteCap">Посадочная «Новогоднее меню»</div>
+          <div class="dots" id="siteDots"></div>
+        </div>
+        <figcaption>Живой сайт, снят с экрана: <a class="site-link" style="margin:0" href="https://bizs0.github.io/mama_marysya/menu.html" target="_blank" rel="noopener">bizs0.github.io/mama_marysya</a></figcaption>
+      </figure>
+    </div>
+
+    <div class="nums">
+      <div class="num"><b>187</b><span>переходов на посадочную за 4 дня</span></div>
+      <div class="num"><b>1,9 %</b><span>CTR · 9 786 показов, 7 144 человека</span></div>
+      <div class="num"><b>0,03 €</b><span>цена перехода к концу недели</span></div>
+      <div class="num"><b>6,31 €</b><span>расход за первые 4 дня</span></div>
+    </div>
+    <p class="muted" style="font-size:14px;margin-top:14px">Заказы за период не привязаны к рекламе: пиксель не был установлен до запуска. Вывод из кейса — пиксель и цель «Заказ» ставятся до старта, а не после.</p>
+  </div>
+</section>
+
+<!-- ===================== ДРУГИЕ РАБОТЫ ===================== -->
+<section id="works">
+  <div class="wrap">
+    <div class="kicker">Другие работы</div>
+    <h2>Ещё два формата</h2>
+    <div class="grid g2">
+      <figure class="shot" style="max-width:290px;margin:0 auto"><video src="videos/music.mp4" muted loop autoplay playsinline controls preload="metadata" poster="img/music-poster.jpg"></video><figcaption><b>Музыкальный ролик.</b> 9:16, 14,5 с, со звуком — для Reels, TikTok и Shorts. Звук включается на плеере</figcaption></figure>
+      <figure class="shot" style="max-width:290px;margin:0 auto"><a href="img/mp-card.jpg" target="_blank" rel="noopener"><img src="img/mp-card.jpg" alt="Карточка товара для маркетплейса, собранная агентом" loading="lazy"></a><figcaption><b>Карточка для маркетплейса.</b> Результат полу-автоматизированного агента на базе DSH: получает фото товара и требования, пишет промпт, генерирует изображение 900×1200 в ComfyUI по локальному API, отбирает лучший вариант и накладывает текст через HTML</figcaption></figure>
+    </div>
+    <p class="muted" style="font-size:14px;margin-top:14px">Раздел пополняется новыми работами.</p>
+  </div>
+</section>
+
+<!-- ===================== НАВЫКИ ===================== -->
+<section id="skills">
+  <div class="wrap">
+    <div class="kicker">Навыки</div>
+    <h2>Стек и что он даёт</h2>
+    <div class="grid g3">
+      <div class="card"><h3>API-модели</h3><p>Работаю с генеративными моделями через API и знаю, какой инструмент нужен под конкретную задачу: фотореализм, текст на картинке, консистентный персонаж, видео по референсу. Конкретных моделей в стеке нет: они быстро сменяют друг друга, подход остаётся.</p></div>
+      <div class="card"><h3>ComfyUI — для сложных задач</h3><p>Локальный пайплайн там, где нужен другой подход: полный контроль над процессом и кастомные воркфлоу, изображения без невидимых глазу вотермарок (Synth ID и подобных), обучение LoRA для консистентного персонажа или продукта.</p><span class="tool">ComfyUI</span><span class="tool">LoRA</span></div>
+      <div class="card"><h3>Видео</h3><p>Image-to-video, video-to-video по белому рендеру, TTS-озвучка любым голосом и языком, STT-проверка озвучки слово в слово, субтитры, монтаж кодом.</p><span class="tool">MiniMax</span><span class="tool">HappyWan</span><span class="tool">SeedVR2</span><span class="tool">ffmpeg</span></div>
+      <div class="card"><h3>3D и автоматизация</h3><p>Blender: сцены и анимацию строит AI-агент под моим руководством, правки вручную; image-to-3D. Python для сборки видео, парсинга и рутины. Локальные LLM через llama.cpp.</p><span class="tool">Blender</span><span class="tool">Trellis 2</span><span class="tool">Python</span><span class="tool">llama.cpp</span></div>
+      <div class="card"><h3>Реклама и тексты</h3><p>Разбор конкурентов в Ad Library, матрица углов на один продукт, тексты объявлений, учёт правил рекламы для конкретного гео.</p><span class="tool">Ad Library</span><span class="tool">Meta Ads</span><span class="tool">Яндекс.Метрика</span></div>
+      <div class="card"><h3>Посадочные</h3><p>Статические сайты без CMS: каталог, корзина в Telegram, аналитика. Сделаны под мобильный трафик из ленты.</p><span class="tool">HTML/CSS</span><span class="tool">GitHub Pages</span></div>
+      <div class="card"><h3>Работа с AI-агентами</h3><p>Агент — мой второй рабочий инструмент. Пишу для него инструкции-скиллы под повторяющиеся задачи: сборка сцены, проверка озвучки, сборка видео. Для каждой модели генерации составляю свой «диалект» промптинга по её документации — и агент переводит мой промпт на родной для модели формат.</p><span class="tool">Скиллы</span><span class="tool">Промпт-диалекты</span><span class="tool">Автоматизация</span></div>
+      <div class="card"><h3>Редакторы</h3><p>Photoshop — финальная доработка и макеты. Blender — 3D-задачи.</p><span class="tool">Photoshop</span><span class="tool">Blender</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="wrap">
+    <div class="kicker">Контакт</div>
+    <h2 style="margin-bottom:14px">Сделаю 2–3 тестовых креатива под ваш продукт</h2>
+    <p class="lead" style="margin:0 auto 26px">Пришлите фото товара и задачу — вернусь с вариантами. Работаю удалённо, инструменты свои.</p>
+    <a class="btn" href="https://t.me/cooperyao" target="_blank" rel="noopener">@cooperyao в Telegram</a>
+  </div>
+</section>
+
+<footer><div class="wrap">Захар Макаревич · Telegram: @cooperyao · AI-креатор, фото и видео</div></footer>
+
+<script>
+/* ---- шаги пайплайна: на мобильном текст свёрнут ---- */
+[].slice.call(document.querySelectorAll('.card .more')).forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var card = btn.closest('.card');
+    var open = card.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.textContent = open ? 'Свернуть' : 'Подробнее';
+  });
+});
+
+/* ---- слайдер скриншотов сайта: смена каждые 3 секунды ---- */
+(function () {
+  var sl = document.getElementById('siteSlider');
+  if (!sl) return;
+  var imgs = [].slice.call(sl.querySelectorAll('img'));
+  var caps = ['Посадочная «Новогоднее меню»', 'Карточки блюд и количество', 'Каталог: поиск и категории', 'Поиск по всему меню'];
+  var cap = document.getElementById('siteCap');
+  var dots = document.getElementById('siteDots');
+  var i = 0, timer;
+  imgs.forEach(function (_, k) {
+    var b = document.createElement('button');
+    b.setAttribute('aria-label', 'Слайд ' + (k + 1));
+    b.addEventListener('click', function () { show(k); restart(); });
+    dots.appendChild(b);
+  });
+  function show(k) {
+    i = k;
+    imgs.forEach(function (img, n) { img.classList.toggle('on', n === k); });
+    [].slice.call(dots.children).forEach(function (d, n) { d.classList.toggle('on', n === k); });
+    cap.textContent = caps[k] || '';
+  }
+  function restart() { clearInterval(timer); timer = setInterval(function () { show((i + 1) % imgs.length); }, 3000); }
+  show(0); restart();
+})();
+
+(function () {
+  var box = document.getElementById('cmp');
+  var fin = document.getElementById('vFinal');   // мастер: задаёт время
+  var base = document.getElementById('vBase');   // ведомый: всегда подгоняется к мастеру
+  var play = document.getElementById('play');
+  var W = 1 / 24;                                 // длительность кадра
+
+  /* ---- линия ---- */
+  function setX(clientX) {
+    var r = box.getBoundingClientRect();
+    var p = (clientX - r.left) / r.width;
+    p = Math.max(0, Math.min(1, p));
+    box.style.setProperty('--x', (p * 100).toFixed(3) + '%');
+  }
+  box.addEventListener('pointerdown', function (e) { if (!play.hidden) return; dragging = true; box.setPointerCapture(e.pointerId); setX(e.clientX); });
+  var dragging = false;
+  box.addEventListener('pointermove', function (e) { if (dragging) setX(e.clientX); });
+  box.addEventListener('pointerup', function () { dragging = false; });
+  box.addEventListener('pointercancel', function () { dragging = false; });
+
+  /* ---- синхронизация ---- */
+  function align() {
+    if (base.seeking || fin.seeking) return;
+    // отставание больше половины кадра — подгоняем ведомый к мастеру
+    if (Math.abs(base.currentTime - fin.currentTime) > W / 2) base.currentTime = fin.currentTime;
+    // состояния воспроизведения всегда одинаковые
+    if (fin.paused !== base.paused) { fin.paused ? base.pause() : base.play().catch(noop); }
+  }
+  function noop() {}
+  function loop() { align(); requestAnimationFrame(loop); }
+  fin.addEventListener('seeked', align);
+  fin.addEventListener('ended', function () { base.currentTime = 0; });
+
+  /* ---- запуск ---- */
+  function start() {
+    align();
+    Promise.all([fin.play(), base.play()]).then(function () {
+      align(); play.hidden = true;
+    }).catch(noop);
+  }
+  play.addEventListener('click', start);
+  box.addEventListener('click', function (e) { if (!play.hidden) { e.stopPropagation(); } });
+  loop();
+  // автозапуск (без звука браузеры обычно разрешают)
+  if (fin.readyState >= 2 && base.readyState >= 2) start();
+  else {
+    var n = 0;
+    function ready() { if (++n === 2 || (fin.readyState >= 2 && base.readyState >= 2)) start(); }
+    fin.addEventListener('loadeddata', ready, { once: true });
+    base.addEventListener('loadeddata', ready, { once: true });
+  }
+})();
+</script>
+</body>
+</html>
